@@ -13,6 +13,7 @@ import {
 export default class Ephemeris {
   constructor({
     year=0, month=0, day=0, hours=0, minutes=0, seconds=0,
+    julianDate=null, // New parameter: direct Julian date input
     latitude=0.00, longitude=0.00, height=0.00,
     key=undefined,
     moonQuarterApproximationValue=1.5,
@@ -20,13 +21,14 @@ export default class Ephemeris {
     calculateShadows=false,
     calcHeliocentricLongitudesOnly=false
   }={}) {
-    // Assumes UTC time
-    // * int year (> 0 C.E.)
-    // * int month (0 - 11 || 0 = January, 11 = December)
-    // * int day (1 - 31)
-    // * int hours (0 - 23)
-    // * int minutes (0 - 59)
-    // * int seconds (0 - 59)
+    // Assumes UTC time OR direct Julian date input
+    // * int year (> 0 C.E.) - required if julianDate not provided
+    // * int month (0 - 11 || 0 = January, 11 = December) - required if julianDate not provided
+    // * int day (1 - 31) - required if julianDate not provided
+    // * int hours (0 - 23) - required if julianDate not provided
+    // * int minutes (0 - 59) - required if julianDate not provided
+    // * int seconds (0 - 59) - required if julianDate not provided
+    // * float julianDate - Julian date (if provided, skips UTC conversion for performance)
     // * float latitude (-90 - +90)
     // * float longitude (-180 - +180)
     // * float height
@@ -41,7 +43,12 @@ export default class Ephemeris {
     this._calculateShadows = calculateShadows
     this._moonQuarterApproximationValue = moonQuarterApproximationValue
 
-    this.Observer = new Observer({latitude: latitude, longitude: longitude, height: height, year: year, month: month, day: day, hours: hours, minutes: minutes, seconds: seconds })
+    // If julianDate is provided, use it directly; otherwise use UTC components
+    if (julianDate !== null && julianDate !== undefined) {
+      this.Observer = new Observer({latitude: latitude, longitude: longitude, height: height, julianDate: julianDate})
+    } else {
+      this.Observer = new Observer({latitude: latitude, longitude: longitude, height: height, year: year, month: month, day: day, hours: hours, minutes: minutes, seconds: seconds })
+    }
 
     this.Earth = new Earth(new Body('earth'), this.Observer.Date)
 
@@ -112,5 +119,35 @@ export default class Ephemeris {
     })
 
     return ephemerisArray
+  }
+
+  static fromJulianDate({julianDate, latitude=0.00, longitude=0.00, height=0.00, key=undefined, moonQuarterApproximationValue=1.5, calculateMotion=true, calculateShadows=false, calcHeliocentricLongitudesOnly=false}={}) {
+    // Convenience method to create an Ephemeris instance directly from a Julian date
+    // This skips the UTC conversion process for better performance when you already have Julian dates
+    // 
+    // * float julianDate - Julian date (required)
+    // * float latitude (-90 - +90)
+    // * float longitude (-180 - +180)
+    // * float height
+    // * string OR array[string] key - ex: pass in "venus" or ["mercury", "venus"] or leave blank for all
+    // * bool calculateMotion - whether or not this ephemeris instance should calculate how much the heliocentric bodies have moved in their orbits 1 second from now
+    // * bool calculateShadows - flag for calculating whether or not heliocentric bodies are within a retrograde shadow period or not
+    // * bool calcHeliocentricLongitudesOnly - flag for eliminating certain unnecessary calculations in the process of calculating the retrograde shadows
+    
+    if (julianDate === null || julianDate === undefined) {
+      throw new Error('julianDate is required for fromJulianDate method')
+    }
+    
+    return new Ephemeris({
+      julianDate: julianDate,
+      latitude: latitude,
+      longitude: longitude,
+      height: height,
+      key: key,
+      moonQuarterApproximationValue: moonQuarterApproximationValue,
+      calculateMotion: calculateMotion,
+      calculateShadows: calculateShadows,
+      calcHeliocentricLongitudesOnly: calcHeliocentricLongitudesOnly
+    })
   }
 }

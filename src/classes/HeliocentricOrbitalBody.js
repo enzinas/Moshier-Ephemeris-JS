@@ -59,13 +59,16 @@ export default class HeliocentricOrbitalBody {
   calculateMotion(body, observer, calculateShadows=false) {
     this.motion = {}
 
-    this.motion.oneSecondMotionAmount = getApparentLongitudeDifference(this.position.apparentLongitude, getApparentLongitude(body.key, getDirectedDate({direction: "next", unit: "second", amount: 1, utcDate: observer.Date.utc}), observer))
+    // Pre-calculate UTC date once to avoid multiple getter calls
+    const utcDate = observer.Date.utc
+
+    this.motion.oneSecondMotionAmount = getApparentLongitudeDifference(this.position.apparentLongitude, getApparentLongitude(body.key, getDirectedDate({direction: "next", unit: "second", amount: 1, utcDate: utcDate}), observer))
 
     this.motion.isRetrograde = !!(this.motion.oneSecondMotionAmount <= 0)
 
     if (calculateShadows) {
       if (!this.motion.isRetrograde) {
-        const nextRetrograde = calculateNextRetrogradeStation({direction: "next", utcDate: observer.Date.utc, bodyKey: body.key, currentApparentLongitude: this.position.apparentLongitude, currentMovementAmount: this.motion.oneSecondMotionAmount})
+        const nextRetrograde = calculateNextRetrogradeStation({direction: "next", utcDate: utcDate, bodyKey: body.key, currentApparentLongitude: this.position.apparentLongitude, currentMovementAmount: this.motion.oneSecondMotionAmount})
 
         this.motion.nextRetrogradeDate = nextRetrograde.date
         this.motion.nextRetrogradeApparentLongitude = nextRetrograde.apparentLongitude
@@ -83,7 +86,7 @@ export default class HeliocentricOrbitalBody {
       if (!this.motion.isRetrograde && !this.motion.withinPreRetrogradeShadow) {
         // Only check if in postRetrogradeShadow when you're not in the preRetrogradeShadow
         // to save resources
-        const prevRetrograde = calculateNextRetrogradeStation({direction: "prev", utcDate: observer.Date.utc, bodyKey: body.key, currentApparentLongitude: this.position.apparentLongitude, currentMovementAmount: this.motion.oneSecondMotionAmount})
+        const prevRetrograde = calculateNextRetrogradeStation({direction: "prev", utcDate: utcDate, bodyKey: body.key, currentApparentLongitude: this.position.apparentLongitude, currentMovementAmount: this.motion.oneSecondMotionAmount})
 
         this.motion.prevRetrogradeDate = prevRetrograde.date
         this.motion.prevRetrogradeApparentLongitude = prevRetrograde.apparentLongitude
