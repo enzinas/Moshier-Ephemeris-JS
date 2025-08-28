@@ -6,6 +6,7 @@ import Earth from './classes/Earth'
 import HeliocentricOrbitalBody from './classes/HeliocentricOrbitalBody'
 import Star from './classes/Star'
 import Observer from './classes/Observer'
+import { julian } from './utilities/julian'
 import {
   validateKey
 } from './utilities/validators'
@@ -149,5 +150,21 @@ export default class Ephemeris {
       calculateShadows: calculateShadows,
       calcHeliocentricLongitudesOnly: calcHeliocentricLongitudesOnly
     })
+  }
+
+  static calcJulianDate({year=0, month=0, day=0, hours=0, minutes=0, seconds=0}={}) {
+    // Direct access to Julian date calculation without creating an Ephemeris instance
+    // This provides a lightweight way to convert Gregorian dates to Julian dates
+    // 
+    // * int year (> 0 C.E.) - required
+    // * int month (1 - 12, where 1 = January, 12 = December) - required
+    // * int day (1 - 31) - required
+    // * int hours (0 - 23) - optional, defaults to 0
+    // * int minutes (0 - 59) - optional, defaults to 0
+    // * int seconds (0 - 59) - optional, defaults to 0
+    // 
+    // Returns: float - Julian date
+    
+    return julian.calcJulianDate({year, month, day, hours, minutes, seconds})
   }
 }
